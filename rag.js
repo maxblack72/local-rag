@@ -1,20 +1,20 @@
-import fs from "fs";
+import { ChromaClient } from "chromadb";
 import { embed } from "./embed.js";
 
-const { docs, vectors } = JSON.parse(
-  fs.readFileSync("store/vectors.json")
-);
+const chroma = new ChromaClient({ path: "http://localhost:8000" });
+const collection = await chroma.getCollection({ name: "docs" });
 
-function cosine(a, b) {
-  return a.reduce((s, v, i) => s + v * b[i], 0);
-}
+export async function retrieve(question, topK = 3) {
+  const vector = await embed(question);
+  const results = await collection.query({
+    queryEmbeddings: [vector],
+    nResults: topK,
+  });
 
-export async function retrieve(query, k = 4) {
-  const q = await embed(query);
-
-  return vectors
-    .map((v, i) => ({ score: cosine(q, v), doc: docs[i] }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, k)
-    .map(r => r.doc);
+  return results.flatMap((r) =>
+    r.documents.map((doc, i) => ({
+      text: doc,
+      file: r.metadatas[i].file,
+    }))
+  );
 }
