@@ -1,20 +1,26 @@
 # Setup
 
-1. npm install
+## Avvia ChromaDB
 
-# Run ingestion (once)
+npm run chroma:up
 
-Everytime you add a new document
+## Verifica la connessione
+
+npm run test-chroma
+
+## Fai ingest
 
 npm run ingest
 
-chromadb is populated
+## Verifica che i dati siano stati salvati
 
-# Start project
+npm run test-chroma
+
+## Avvia l'API
 
 npm start
 
-# Use the project 
+# Use the project
 
  curl -X POST http://localhost:3000/chat \
   -H "Content-Type: application/json" \
