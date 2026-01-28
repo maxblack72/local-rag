@@ -8,7 +8,7 @@ export const client = new OpenAI({
 
 export async function askLLM(messages) {
   const res = await client.chat.completions.create({
-    model: "qwen2.5-coder-3b-instruct", // replace with your model ID
+    model: "ministral-3-8b-reasoning-2512", // replace with your model ID
     temperature: 0.2,
     messages
   });
