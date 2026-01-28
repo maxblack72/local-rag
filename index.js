@@ -1,46 +1,69 @@
+// index.js
 import express from "express";
 import bodyParser from "body-parser";
+import path from "path";
+import { fileURLToPath } from "url";
 import { retrieve, listFiles } from "./rag.js";
 import { askLLM } from "./llm.js";
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
+
+// Middleware
 app.use(bodyParser.json());
 
-// Endpoint principale di chat
+// CORS for local development
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Headers', 'Content-Type');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
+// Serve static files (web interface)
+app.use(express.static('public'));
+
+// Chat endpoint
 app.post("/chat", async (req, res) => {
-  const { question, topK = 5, fileFilter = null } = req.body;
+  const { question, topK = 5 } = req.body;
+
+  if (!question) {
+    return res.status(400).json({ error: "Question is required" });
+  }
 
   try {
     console.log(`\n🔍 Query: "${question}"`);
     
-    const chunks = await retrieve(question, topK, fileFilter);
+    const chunks = await retrieve(question, topK);
     
     if (chunks.length === 0) {
       return res.json({ 
-        answer: "No relevant documents found. Did you run 'npm run ingest'?",
+        answer: "Non ho trovato documenti rilevanti. Hai eseguito 'npm run ingest'?",
         sources: []
       });
     }
-    
+
     console.log(`📚 Retrieved ${chunks.length} chunks`);
-    chunks.forEach((c, i) => {
-      console.log(`   ${i + 1}. [${c.file}] distance: ${c.distance?.toFixed(4)}`);
-    });
     
     const context = chunks.map(c => c.text).join("\n\n");
 
     const prompt = [
       { 
         role: "system", 
-        content: "You are a helpful assistant. Answer ONLY using the provided context. If the answer is not in the context, say you don't know. Be concise and accurate."
+        content: "Sei un assistente utile. Rispondi SOLO usando il contesto fornito. Se la risposta non è nel contesto, di' che non lo sai. Sii conciso e accurato."
       },
       { 
         role: "user", 
-        content: `Context:\n${context}\n\nQuestion: ${question}`
+        content: `Contesto:\n${context}\n\nDomanda: ${question}`
       }
     ];
 
-    console.log("🤖 Asking LLM...");
+    console.log("🤖 Chiedendo a LLM...");
     const answer = await askLLM(prompt);
     
     res.json({ 
@@ -58,25 +81,40 @@ app.post("/chat", async (req, res) => {
   }
 });
 
-// Nuovo endpoint per listare i file disponibili
+// List indexed files
 app.get("/files", async (req, res) => {
   try {
     const files = await listFiles();
-    res.json({ files });
+    res.json({ files, count: files.length });
   } catch (e) {
+    console.error(e);
     res.status(500).json({ error: e.message });
   }
 });
 
 // Health check
 app.get("/health", (req, res) => {
-  res.json({ status: "ok" });
+  res.json({ 
+    status: "ok",
+    timestamp: new Date().toISOString()
+  });
 });
 
-app.listen(3000, () => {
-  console.log("🚀 Server running on http://localhost:3000");
-  console.log("📖 Endpoints:");
-  console.log("   POST /chat - Ask questions");
-  console.log("   GET  /files - List indexed files");
-  console.log("   GET  /health - Health check");
+// Redirect root to index.html
+app.get("/", (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log("╔════════════════════════════════════════╗");
+  console.log("║   🚀 Local RAG Server Started!        ║");
+  console.log("╚════════════════════════════════════════╝");
+  console.log("");
+  console.log(`📱 Web Interface: http://localhost:${PORT}`);
+  console.log(`🔌 API Endpoint:  http://localhost:${PORT}/chat`);
+  console.log(`📊 Files List:    http://localhost:${PORT}/files`);
+  console.log(`💚 Health Check:  http://localhost:${PORT}/health`);
+  console.log("");
+  console.log("Press Ctrl+C to stop");
 });

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Local RAG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f3f4f6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: #111827;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #6b7280;
+        }
+
+        .nav {
+            margin-bottom: 20px;
+        }
+
+        .nav a {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            margin-right: 10px;
+            transition: background 0.2s;
+        }
+
+        .nav a:hover {
+            background: #5568d3;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            color: #111827;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-card .number {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-card .label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .file-list {
+            list-style: none;
+        }
+
+        .file-item {
+            padding: 15px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .file-item:hover {
+            background: #f9fafb;
+        }
+
+        .file-name {
+            font-weight: 500;
+            color: #111827;
+        }
+
+        .command-box {
+            background: #1f2937;
+            color: #10b981;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .command-box pre {
+            margin: 0;
+            white-space: pre-wrap;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #374151;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .copy-btn:hover {
+            background: #4b5563;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.online {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.offline {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .checklist {
+            list-style: none;
+        }
+
+        .checklist li {
+            padding: 12px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .checklist li:last-child {
+            border-bottom: none;
+        }
+
+        .checklist li::before {
+            content: "✓ ";
+            color: #10b981;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <a href="/">💬 Chat Interface</a>
+            <a href="/admin.html">⚙️ Admin Panel</a>
+        </div>
+
+        <div class="header">
+            <h1>⚙️ Admin Panel</h1>
+            <p>Gestione documenti e configurazione del sistema RAG</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="number" id="fileCount">-</div>
+                <div class="label">File indicizzati</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="apiStatus">-</div>
+                <div class="label">API Status</div>
+            </div>
+            <div class="stat-card">
+                <div class="number" id="chromaStatus">-</div>
+                <div class="label">ChromaDB Status</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📚 Documenti Indicizzati</h2>
+            <ul class="file-list" id="fileList">
+                <li class="empty-state">Caricamento...</li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>🚀 Quick Start Guide</h2>
+            <ol class="checklist">
+                <li>Verifica che ChromaDB sia in esecuzione</li>
+                <li>Aggiungi i tuoi documenti in <code>data/uploads/</code></li>
+                <li>Esegui l'ingest dei documenti</li>
+                <li>Avvia il server e fai domande!</li>
+            </ol>
+        </div>
+
+        <div class="card">
+            <h2>💻 Comandi Utili</h2>
+            
+            <h3 style="margin-top: 20px; margin-bottom: 10px;">Avvia ChromaDB</h3>
+            <div class="command-box">
+                <button class="copy-btn" onclick="copyCommand(this)">Copia</button>
+                <pre>docker-compose up -d</pre>
+            </div>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px;">Aggiungi documenti e fai ingest</h3>
+            <div class="command-box">
+                <button class="copy-btn" onclick="copyCommand(this)">Copia</button>
+                <pre># Aggiungi file .txt in data/uploads/
+echo "Il tuo contenuto" > data/uploads/documento.txt
+
+# Esegui ingest
+npm run ingest</pre>
+            </div>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px;">Avvia il server</h3>
+            <div class="command-box">
+                <button class="copy-btn" onclick="copyCommand(this)">Copia</button>
+                <pre>npm start</pre>
+            </div>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px;">Verifica ChromaDB</h3>
+            <div class="command-box">
+                <button class="copy-btn" onclick="copyCommand(this)">Copia</button>
+                <pre>curl http://localhost:8000/api/v1/heartbeat</pre>
+            </div>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px;">Test API</h3>
+            <div class="command-box">
+                <button class="copy-btn" onclick="copyCommand(this)">Copia</button>
+                <pre>curl -X POST http://localhost:3000/chat \
+  -H "Content-Type: application/json" \
+  -d '{"question":"Riassumi i documenti"}'</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        async function loadData() {
+            // Check API
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    document.getElementById('apiStatus').textContent = '✓';
+                    document.getElementById('apiStatus').style.color = '#10b981';
+                } else {
+                    document.getElementById('apiStatus').textContent = '✗';
+                    document.getElementById('apiStatus').style.color = '#ef4444';
+                }
+            } catch (error) {
+                document.getElementById('apiStatus').textContent = '✗';
+                document.getElementById('apiStatus').style.color = '#ef4444';
+            }
+
+            // Check ChromaDB and load files
+            try {
+                const response = await fetch(`${API_URL}/files`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    document.getElementById('chromaStatus').textContent = '✓';
+                    document.getElementById('chromaStatus').style.color = '#10b981';
+                    document.getElementById('fileCount').textContent = data.count || 0;
+                    
+                    // Display files
+                    const fileList = document.getElementById('fileList');
+                    if (data.files && data.files.length > 0) {
+                        fileList.innerHTML = data.files.map(file => `
+                            <li class="file-item">
+                                <span class="file-name">📄 ${file}</span>
+                            </li>
+                        `).join('');
+                    } else {
+                        fileList.innerHTML = '<li class="empty-state">Nessun file indicizzato. Esegui <code>npm run ingest</code></li>';
+                    }
+                } else {
+                    throw new Error('ChromaDB error');
+                }
+            } catch (error) {
+                document.getElementById('chromaStatus').textContent = '✗';
+                document.getElementById('chromaStatus').style.color = '#ef4444';
+                document.getElementById('fileCount').textContent = '0';
+                document.getElementById('fileList').innerHTML = '<li class="empty-state">❌ Impossibile caricare i file. Verifica che ChromaDB sia attivo.</li>';
+            }
+        }
+
+        function copyCommand(button) {
+            const commandBox = button.parentElement;
+            const command = commandBox.querySelector('pre').textContent;
+            
+            navigator.clipboard.writeText(command).then(() => {
+                const originalText = button.textContent;
+                button.textContent = '✓ Copiato!';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        // Load data on page load
+        loadData();
+
+        // Refresh every 10 seconds
+        setInterval(loadData, 10000);
+    </script>
+</body>
+</html>
