@@ -1,30 +1,31 @@
 # Setup
 
-1. npm init -y
-2. npm install express openai @xenova/transformers
-3. node -v  # must be >=18
-
-# Add test data
-
-mkdir -p data/uploads store
-echo "Company vacation policy: 25 days per year." > data/uploads/policy.txt
-echo "Sick leave requires medical certificate after 3 days." > data/uploads/sick.txt
-create file store/vectors.json
+1. npm install
 
 # Run ingestion (once)
 
-node ingest.js  
+Everytime you add a new document
 
-store/vectors.json is populated
+npm run ingest
+
+chromadb is populated
 
 # Start project
 
-node index.js
+npm start
 
-starts API
+# Use the project 
 
-curl -X POST http://localhost:3000/chat \
+ curl -X POST http://localhost:3000/chat \
   -H "Content-Type: application/json" \
-  -d '{"question":"How many vacation days do employees have?"}'
+  -d '{"question":"can I have a baby?"}'
 
-{"answer":"Employees have 25 vacation days per year according to the provided context."}
+{"answer":"Yes, you can have a baby. The context mentions that all employees are entitled to 52 weeks of Maternity Leave in the UK.","sources":[{"file":"maternity.txt","chunk":0,"distance":0.77949065},{"file":"sick.txt","chunk":0,"distance":0.9793229},{"file":"maternity.txt","chunk":1,"distance":1.0125449},{"file":"policy.txt","chunk":0,"distance":1.0730413}]}%
+
+# Status
+
+curl -X GET http://localhost:3000/health
+{"status":"ok"}%
+
+curl -X GET http://localhost:3000/files
+{"files":["maternity.txt","policy.txt","sick.txt"]}%
