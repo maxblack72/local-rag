@@ -1,24 +1,32 @@
 # Setup
 
-## Avvia ChromaDB
+## Documents
+
+Add txt or md documents in data/uploads
+
+## Run ChromaDB
 
 npm run chroma:up
 
-## Verifica la connessione
+## Verify connection
 
 npm run test-chroma
 
-## Fai ingest
+## Do ingest
 
 npm run ingest
 
-## Verifica che i dati siano stati salvati
+## Verify that data have been saved
 
 npm run test-chroma
 
-## Avvia l'API
+## Starts API
 
 npm start
+
+# LM Studio
+
+You need to run LM studio with a model. Update llm.js with the name of the used model.
 
 # Use the project
 
