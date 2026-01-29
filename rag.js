@@ -20,7 +20,6 @@ export async function retrieve(question, topK = 5, fileFilter = null) {
     nResults: topK
   };
   
-  // Opzionale: filtra per file specifico
   if (fileFilter) {
     queryParams.where = { file: fileFilter };
   }
@@ -31,7 +30,7 @@ export async function retrieve(question, topK = 5, fileFilter = null) {
     return [];
   }
   
-  // Formatta i risultati
+  // Formats results
   const chunks = results.documents[0].map((doc, i) => ({
     text: doc,
     file: results.metadatas[0][i].file,
